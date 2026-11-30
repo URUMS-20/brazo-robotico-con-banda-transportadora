@@ -9,11 +9,12 @@
 <section class="hero"><div class="wrap">
   <span class="etiqueta">Proyecto de robótica · v2</span>
   <h1>Brazo Robótico <span style="color:var(--acento)">The Genesis</span></h1>
-  <p class="lead">Un brazo de 6 articulaciones controlado desde una página web, con gemelo digital 3D, visión por cámara y banda transportadora. Aquí está todo lo que necesitas saber sobre él.</p>
+  <p class="lead">Un brazo de 6 articulaciones controlado desde una página web, con gemelo digital 3D, visión por cámara, una celda que recoge cubos de colores y banda transportadora. Aquí está todo lo que necesitas saber sobre él.</p>
   <div class="botones">
     <a class="btn primario" href="funcionamiento.html"><i class="bi bi-play-circle"></i> Cómo funciona</a>
     <a class="btn" href="celula.html"><i class="bi bi-play-circle"></i> Ver el video</a>
     <a class="btn" href="control.html"><i class="bi bi-sliders"></i> Panel de control</a>
+    <a class="btn" href="interfaz.html"><i class="bi bi-window-desktop"></i> Ver la interfaz</a>
     <a class="btn" href="cad.html"><i class="bi bi-box"></i> Ver el modelo 3D</a>
     <a class="btn" data-repo=""><i class="bi bi-github"></i> Código en GitHub</a>
   </div>
@@ -32,9 +33,9 @@
   <h2>Lo esencial en 1 minuto</h2>
   <div class="rejilla">
     <div class="tarjeta"><h3><i class="bi bi-cpu"></i> Cerebro</h3><p>Un <strong>ESP32</strong> recibe órdenes por USB y mueve los servos mediante un driver <strong>PCA9685</strong>, con arranques y frenados suaves.</p></div>
-    <div class="tarjeta"><h3><i class="bi bi-window-desktop"></i> Interfaz web</h3><p>Una página en la laptop (y el celular) permite mover cada articulación, guardar poses y reproducir secuencias.</p></div>
+    <div class="tarjeta"><h3><i class="bi bi-window-desktop"></i> Interfaz web</h3><p>Una página en la laptop (y el celular) permite mover cada articulación, guardar poses, reproducir secuencias y preparar la celda con cámara. <a href="interfaz.html">Ver capturas</a>.</p></div>
     <div class="tarjeta"><h3><i class="bi bi-badge-3d"></i> Gemelo digital</h3><p>Un modelo 3D en pantalla copia en tiempo real la posición que pide el ESP32.</p></div>
-    <div class="tarjeta"><h3><i class="bi bi-camera-video"></i> Visión</h3><p>Una cámara detecta cubos por color y mide su tamaño en centímetros con OpenCV.</p></div>
+    <div class="tarjeta"><h3><i class="bi bi-camera-video"></i> Visión</h3><p>Una cámara detecta cubos por color (rojo, verde, azul y amarillo) y mide su tamaño en centímetros con OpenCV; con eso la banda y el brazo recogen el cubo.</p></div>
     <div class="tarjeta"><h3><i class="bi bi-arrow-left-right"></i> Banda</h3><p>Un motor DC con puente H TC1508A mueve una banda transportadora, con paro automático de seguridad.</p></div>
     <div class="tarjeta"><h3><i class="bi bi-shield-check"></i> Seguridad</h3><p>Límites de ángulo guardados en el ESP32, botón STOP y apagado de la banda si se pierde la comunicación.</p></div>
   </div>
