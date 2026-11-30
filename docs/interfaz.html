@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d1117"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/css/style.css">
+<title>Interfaz y celda con cámara · Brazo Robótico The Genesis</title>
+<meta name="description" content="Capturas y guía de la interfaz: celda automática con cámara, cubos de colores, gemelo digital, ciclo banda primero y estaciones ESP-NOW.">
+<meta property="og:title" content="Interfaz y celda con cámara">
+<meta property="og:image" content="assets/img/interfaz/panel_inicio.png">
+<style>
+main figure{margin:14px 0}
+main figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--borde)}
+main figcaption{color:var(--suave);font-size:.85rem;margin-top:6px}
+.galeria{display:grid;gap:14px;grid-template-columns:1.5fr 1fr;align-items:start}
+.galeria figure{margin:0}
+.galeria figure:last-child img{max-width:300px;margin:0 auto}
+@media (max-width:760px){.galeria{grid-template-columns:1fr}}
+</style>
+</head><body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div id="cabecera"></div>
+<main id="contenido"><div class="wrap">
+<div class="cab-pagina"><span class="etiqueta">Interfaz</span><h1>Interfaz y celda con cámara</h1><p>Cómo se ve el panel y cómo trabaja el ciclo completo: la cámara reconoce un cubo, la banda lo lleva y el brazo lo recoge.</p></div>
+
+<div class="aviso"><strong>De dónde salen las imágenes</strong>Son capturas reales del panel ejecutándose en modo simulación: sin brazo ni ESP32 conectados y con una escena de cámara simulada (marcada en la imagen). Sirven de referencia para saber qué verás en pantalla, no son fotos del brazo funcionando.</div>
+
+<h2 id="panel">El panel</h2>
+<p>Se abre con el botón de la página <a href="control.html">Control</a>. A la izquierda están los controles de la celda; a la derecha, el gemelo digital, que se queda a la vista mientras bajas por la página. La barra de arriba muestra el estado del servidor, del ESP32 (o «Simulación»), el puerto COM, la cámara y la latencia, y el botón <strong>STOP</strong>.</p>
+<figure><img src="assets/img/interfaz/panel_inicio.png" alt="Panel completo: controles de la celda a la izquierda y gemelo digital a la derecha, tema rojo y negro" loading="lazy"><figcaption>Vista de escritorio: celda a la izquierda, gemelo digital a la derecha.</figcaption></figure>
+
+<div class="galeria">
+  <figure><img src="assets/img/interfaz/selector_com.png" alt="Barra de estado con el selector de puerto COM" loading="lazy"><figcaption>Selector de puerto COM: «Automático» o el puerto que elijas.</figcaption></figure>
+  <figure><img src="assets/img/interfaz/panel_movil.png" alt="Panel en pantalla de celular" loading="lazy"><figcaption>En el celular el panel se apila en una columna.</figcaption></figure>
+</div>
+
+<h2 id="ciclo">Cómo funciona el ciclo</h2>
+<p>El flujo es «banda primero»: la banda no arranca hasta que la cámara ve un cubo en la entrada. Es el mismo en el brazo físico y en el gemelo.</p>
+<figure><img src="assets/img/interfaz/flujo_banda_primero.png" alt="Diagrama del ciclo: cubo en la entrada, cámara lo reconoce, la banda arranca, zona final, el brazo ejecuta seis posturas, cubo en el móvil" loading="lazy"><figcaption>Los cinco pasos del ciclo y las seis posturas del brazo.</figcaption></figure>
+
+<h3>Así se ve en el gemelo digital</h3>
+<figure><img src="assets/img/interfaz/ciclo_simulado.jpg" alt="Seis capturas del gemelo: cubo detectado, banda en marcha, banda detenida, el brazo toma el cubo y lo retira" loading="lazy"><figcaption>Ciclo completo de «Simular un cubo»: se puede probar sin brazo ni cámara.</figcaption></figure>
+
+<h2 id="configurar">Preparar la celda, paso a paso</h2>
+<figure><img src="assets/img/interfaz/panel_pasos_celda.png" alt="Panel de la celda con los cuatro pasos de preparación" loading="lazy"><figcaption>Los cuatro pasos de preparación, de arriba abajo.</figcaption></figure>
+<ol class="pasos">
+  <li><strong>Marca dos zonas en la cámara</strong>La entrada es opcional; el final de banda es obligatorio: un rectángulo alrededor del punto donde el brazo agarrará el cubo, con margen para que la cámara lo vea acercarse.</li>
+  <li><strong>Enseña tus cubos</strong>Elige el cubo de la lista (rojo, verde, azul y amarillo en 5 y 7 cm, más los tuyos), ponlo en la zona y haz clic en el centro de su cara de arriba. «rojo-5cm», «Rojo 5» y «ROJO_5» son el mismo cubo.</li>
+  <li><strong>Elige tus posiciones guardadas</strong>Cuatro obligatorias (sobre el cubo, agarre, sobre el destino, soltar) y dos opcionales (subida con el cubo y salida). Cada una tiene «Ver movimiento» para repetirla en el gemelo sin mover el brazo.</li>
+  <li><strong>Ajusta velocidades y tiempos y guarda</strong>Pulsa «Guardar preparación». Después puedes probar todo con «Simular un cubo» antes de usar el brazo físico.</li>
+</ol>
+
+<h3>La cámara</h3>
+<figure><img src="assets/img/interfaz/panel_camara.png" alt="Sección de cámara con las zonas de entrada y de final de banda sobre una escena simulada" loading="lazy"><figcaption>Zona de entrada (verde) y de final de banda (azul) sobre una escena simulada.</figcaption></figure>
+<p>La cámara puede ser una webcam USB o un teléfono con IP Webcam. Se reconoce por tipo y resolución, no por el número que Windows le asigne, así que cambiar de puerto USB no borra tus zonas ni tus cubos. Si cambias de resolución o de cámara real, los cubos aparecen como «pendiente (otra cámara)» y solo hay que reconfigurarlos.</p>
+
+<h2 id="modos">Qué trae de nuevo</h2>
+<div class="rejilla">
+  <div class="tarjeta"><h3><i class="bi bi-box-seam"></i> Cubos por color y tamaño</h3><p>Rojo, verde, azul y amarillo en 5 y 7 cm, más colores propios que enseñas desde «Ajustes de visión».</p></div>
+  <div class="tarjeta"><h3><i class="bi bi-arrow-repeat"></i> Dos modos de ciclo</h3><p>«Un cubo» para pruebas y «Ciclo continuo» para varios, con máximo de cubos y contador.</p></div>
+  <div class="tarjeta"><h3><i class="bi bi-badge-3d"></i> Gemelo vinculado en vivo</h3><p>Muestra el cubo que ve la cámara, la fase del ciclo, la banda real y el brazo del ESP32.</p></div>
+  <div class="tarjeta"><h3><i class="bi bi-window-stack"></i> Mini pantalla del gemelo</h3><p>En pantallas chicas el gemelo flota, se arrastra y se agranda cuando lo necesitas.</p></div>
+  <div class="tarjeta"><h3><i class="bi bi-broadcast"></i> Estaciones ESP-NOW</h3><p>Banderas entre dos estaciones (validación previa y posterior) sin usar red IP. Es opcional; vacío, el brazo funciona solo.</p></div>
+  <div class="tarjeta"><h3><i class="bi bi-usb-symbol"></i> Selector de puerto COM</h3><p>Elige el COM del ESP32 desde el panel y fuerza la reconexión sin reiniciar el servidor.</p></div>
+</div>
+
+<h2 id="honesto">Qué está probado y qué no</h2>
+<ul>
+  <li>Probado al integrar estas mejoras: el panel arranca en simulación, el selector de puerto lista los COM, y el ciclo simulado completo corre en el gemelo.</li>
+  <li>No probado en esta integración: el ciclo con el ESP32, la cámara y el brazo reales. Esa validación la tiene que hacer quien arme la estación.</li>
+  <li>La velocidad visual de los eslabones del gemelo es aproximada; el tiempo real de la banda se mide en cada ciclo físico.</li>
+</ul>
+<p class="leyenda">Notas completas del equipo en <a data-repo="servidor_web/LEEME_GEMELO_VIVO.txt">LEEME_GEMELO_VIVO.txt</a>. Código principal: <a data-repo="servidor_web/cell.py">cell.py</a>, <a data-repo="servidor_web/vision.py">vision.py</a>, <a data-repo="servidor_web/banderas_now.py">banderas_now.py</a> y <a data-repo="firmware_esp32/src/station_now.h">station_now.h</a>.</p>
+</div></main>
+<div id="pie"></div>
+<script src="assets/js/main.js"></script>
+</body></html>

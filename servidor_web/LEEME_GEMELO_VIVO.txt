@@ -1,0 +1,77 @@
+GEMELO VINCULADO EN VIVO
+- Cubo detectado por la camara -> aparece en el gemelo sobre la banda (color segun el perfil, tamano leido del nombre, p.ej. ROJO_5 = 5 cm; por defecto 5 cm).
+- "Iniciar" ciclo fisico -> el gemelo sigue las fases reales (banda, pinza, destino) con el brazo del ESP32.
+- Banda: diseno original (68 eslabones blancos, chasis negro) reconstruido con las medidas exactas del CAD.
+- La velocidad visual de los eslabones es solo aproximada (VEL_VISUAL en gemelo.js).
+
+PRUEBA SIN BRAZO NI CAMARA (simulacion pura)
+- Boton "Colocar cubo virtual": pone un cubo en el inicio de la banda del gemelo (ROJO_5, 5 cm). "Quitar cubo virtual" lo retira.
+- "Simular mis posturas": la banda avanza, el cubo (de la camara si lo ve; si no, el virtual) viaja y se detiene en el punto de toma,
+  y el brazo repite tus posturas guardadas: tomar, llevar y soltar en el movil.
+- Si la camara ve un cubo, el gemelo muestra ese cubo; el virtual solo aparece cuando la camara no ve ninguno.
+
+COLORES, CUBOS 5/7 CM Y POSES
+- Colores base: rojo, verde, azul y AMARILLO (el naranja se parecia demasiado al rojo y se quito).
+- Cubo virtual: lista con tus cubos registrados (p. ej. ROJO_7) y todos los colores en 5 y 7 cm. Al ensenar un cubo, aparece solo en la simulacion.
+- Poses: ahora son 6 (2 opcionales): Sobre el cubo, Agarre, Subida con el cubo*, Sobre el destino, Soltar, Salida*.
+  Sin las opcionales el ciclo se comporta como antes. Vuelve a pulsar "Guardar preparacion" para guardarlas.
+- Cada pose tiene "Ver movimiento": reproduce en el gemelo lo que hace el brazo en ese paso (llegar a la pose y cambiar la pinza:
+  Agarre = bajar + cerrar, Soltar = bajar + abrir). No mueve el brazo fisico.
+
+FLUJO "BANDA PRIMERO" (fisico y gemelo iguales)
+1. Pulsas "Arrancar conveyor y tomar al final". La banda NO arranca todavia: fase "esperando cubo en la entrada".
+2. Colocas el cubo en la zona de ENTRADA. La camara lo reconoce (perfil ensenado, p. ej. ROJO_7 = rojo de 7 cm)
+   y debe verlo quieto en 4 imagenes seguidas. En el gemelo aparece ese cubo, con su color y tamano, al inicio de la banda.
+3. Arranca la banda. Entre las dos zonas la camara no busca cubos, asi que el gemelo calcula la posicion con la
+   velocidad real de la banda. Cuando el cubo entra en la zona FINAL, el gemelo vuelve a usar lo que ve la camara.
+4. La banda se detiene en el punto de toma. El brazo ejecuta tus posturas guardadas y deja el cubo en el movil.
+   En el gemelo el cubo va en la pinza y despues queda en el movil.
+- Mapeo: centro ensenado en la entrada = inicio de la banda del gemelo; punto de toma ensenado al final = final.
+- Velocidad: cada ciclo fisico mide cuanto tarda el cubo de la entrada a la toma y la guarda (belt_k en celda.json).
+  Desde el primer ciclo real el gemelo y la simulacion pura usan ese tiempo. Antes usan un valor aproximado.
+- Si no hay cubos ensenados en la zona de entrada, la banda arranca de inmediato como antes.
+
+INTERFAZ ROJO Y NEGRO + GEMELO SIEMPRE A LA VISTA
+- Pantalla ancha (1200 px o mas): el gemelo queda en una columna a la derecha y te acompana al bajar por la pagina.
+- Pantalla mas chica: al pulsar "Arrancar conveyor y tomar al final", "Simular mis posturas", "Ver demo 3D" o
+  "Ver movimiento", si el gemelo no esta a la vista aparece como MINI PANTALLA flotante (abajo a la derecha).
+  Se arrastra desde su titulo; el boton de flechas la agranda y "Fijar en la pagina" la regresa a su lugar.
+- El boton "Mini pantalla" del gemelo la activa cuando quieras; la pagina recuerda tu eleccion.
+
+ENSEÑAR CUBO: AVISO "area"
+- Si al enseñar entrada/final salia solo "area", era que las zonas no estaban marcadas para la camara actual
+  (la pagina las descartaba al detectar otra camara/resolucion). Ahora explica que hay que volver a marcar las zonas (paso 1).
+
+ENSEÑAR CUBO: PUNTERO QUE "SE TRABABA"
+- Antes, tras un intento fallido el modo de seleccion se apagaba y habia que pulsar Enseñar otra vez. Ahora sigue activo:
+  corriges el punto y vuelves a hacer clic (Esc cancela).
+- Mientras seleccionas, la mini pantalla del gemelo se oculta para que no tape la camara.
+
+DOS MODOS DE CICLO
+- "Un cubo · arrancar y tomar al final": pasa un solo cubo y se detiene (pruebas de uno en uno).
+- "Ciclo continuo · varios cubos": repite con cada cubo que pongas en la entrada hasta pulsar Detener,
+  hasta llegar a "Máx. cubos" (0 = sin limite) o hasta que no lleguen mas cubos. Muestra "Cubos pasados: N".
+  En fisico necesita la zona de entrada marcada y al menos un cubo ensenado en la entrada.
+- Las versiones "Simular un cubo" y "Simular ciclo continuo" hacen lo mismo en el gemelo, sin brazo ni camara.
+
+CUBOS, ZONAS Y CAMARA (cambio de laptop / puerto USB)
+- Paso 2: eliges el cubo de una lista (rojo, verde, azul, amarillo en 5 y 7 cm, mas los tuyos). Da igual mayusculas, guiones o "cm":
+  "rojo-5cm", "Rojo 5" y "ROJO_5" son el mismo cubo. "Otro cubo nuevo..." para uno propio.
+- Cada cubo muestra si su entrada y su final estan listos para la camara actual, con botones "Reconfigurar entrada/final" y Quitar.
+- "Modificar entrada" y "Modificar final de banda": cambias una zona sin perder los cubos ensenados.
+- La camara se reconoce por tipo y resolucion, NO por el numero que Windows le asigne (otro puerto USB). Mientras la imagen sea de la misma
+  resolucion, zonas y cubos siguen validos. Si cambias de resolucion o de camara real, los cubos aparecen como "pendiente (otra camara)".
+- Nombre de la camara: si instalas "pip install pygrabber" (Windows), la lista muestra el nombre (p. ej. Logitech Brio 100) y se vuelve a
+  encontrar sola aunque cambie su numero. Sin pygrabber funciona igual por resolucion.
+- Ajustes de vision > "Agregar un color nuevo": nombre + "Tomar del video" (clic en el cubo) o valores HSV a mano. Se guarda en vision.json.
+
+ARRANCAR FISICO -> VER LA CAMARA
+- "Un cubo" y "Ciclo continuo": al aceptar, la pagina sube a la camara. Arriba del video hay una linea con la fase del ciclo,
+  el cubo que ve la camara y cualquier error (en rojo), incluso si no pudo iniciar (p. ej. falta conectar el ESP32).
+- El selector "Cubo virtual (solo simulacion)" solo sirve para probar en el gemelo; el ciclo fisico no necesita elegir cubo.
+
+CUBOS VIRTUALES ALEATORIOS Y COLOR DEL CUBO EN EL GEMELO
+- En el selector "Cubo virtual (solo simulacion)": "Aleatorio (mis cubos registrados)" saca al azar uno de tus cubos
+  enseñados en cada vuelta de "Simular ciclo continuo". Si aun no ensenas ninguno, usa los 8 de ejemplo.
+- El gemelo pinta rojo/verde/azul/amarillo con su tono, y cualquier cubo nuevo (p. ej. "morado-5") con el color real que ensenaste.
+  El tamano sale del nombre (5 o 7); sin numero se asume 5 cm.

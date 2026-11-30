@@ -33,6 +33,8 @@ except ImportError:
 
 from simulador import ESP32Simulado
 from vision import Vision
+from cell import Cell
+from banderas_now import StationFlags
 
 # ========================= CONFIGURACIÓN ==========================
 PUERTO_SERIAL = "AUTO"      # "AUTO" = lo busca solo  |  o fíjalo, ej. "COM3"
@@ -113,6 +115,9 @@ class Enlace:
         self.lock = threading.RLock()
         self.obj = [90.0] * N            # objetivos (a dónde va)
         self.act = [90.0] * N            # posición del perfil (telemetría)
+        self.last_feedback = 0.0
+        self.now = None
+        self.boot_serial = 0
         self.mov = False
         self.lim = [list(LIM_RESPALDO) for _ in range(N)]
         self.home = [90.0] * N
@@ -122,7 +127,6 @@ class Enlace:
         self.disp = None                 # serial.Serial o ESP32Simulado
         self.modo = "buscando"           # "esp32" | "simulacion"
         self.puerto = None
-        self.puerto_pref = PUERTO_SERIAL   # "AUTO" o "COMx" (se cambia desde la página)
         self.firmware = "?"
         self.pendientes = set()          # articulaciones con J por mandar
         self.cola = []                   # otros comandos por mandar
@@ -132,6 +136,10 @@ class Enlace:
         self._vio_c = self._vio_p = False
         self._saludo_hecho = False
         self._t_busqueda = 0.0
+        self.puerto_pref = PUERTO_SERIAL   # "AUTO" o "COMx" (se cambia desde la página)
+        self.fin_banda = None
+        self.fin_banda_seq = 0
+        self._banda_local = False
         self.banda_disponible = False
         self.banda_pct = 0
         self.banda_obj = 0
@@ -179,19 +187,26 @@ class Enlace:
     def stop(self):
         with self.lock:
             self.pendientes.clear()
-            self.cola.append("S")
+            self.cola[:] = ["S"]
             self._parar_banda()
+
+    def now_write(self, command):
+        with self.lock:
+            if self.modo != "esp32":
+                raise ValueError("ESP32 principal desconectado.")
+            self.cola.append(command)
 
     def _parar_banda(self):
         """Con self.lock tomado. Invalida también peticiones que estén en vuelo."""
         self.banda_obj = 0
+        self._banda_local = False
         self._banda_revision += 1
         self._banda_sesion = None
         self._banda_vence = 0.0
         self._banda_envio = True
         self._cambio()
 
-    def controlar_banda(self, accion, pct=0, sentido=1, sesion=None, revision=None):
+    def controlar_banda(self, accion, pct=0, sentido=1, sesion=None, revision=None, local=False):
         with self.lock:
             if accion == "detener":
                 self._parar_banda()
@@ -203,6 +218,7 @@ class Enlace:
                     return "El estado de la banda cambió. Vuelve a pulsar Encender.", None
                 if self.banda_obj or self.banda_pct:
                     return "Detén la banda antes de volver a iniciarla.", None
+                self._banda_local = local
                 self._banda_sesion = uuid.uuid4().hex
                 self.banda_obj = pct * sentido
             elif accion in ("ajustar", "latido"):
@@ -231,7 +247,8 @@ class Enlace:
         if self._banda_envio or (self.banda_obj and ahora - self._banda_ultimo_envio >= BANDA_LATIDO_S):
             self._banda_envio = False
             self._banda_ultimo_envio = ahora
-            return f"B {self.banda_obj}"
+            prefix = "BT" if self._banda_local and self.banda_obj else "B"
+            return f"{prefix} {self.banda_obj}"
         return None
 
     def velocidad(self, pct):
@@ -319,12 +336,13 @@ class Enlace:
             self._vio_c = self._vio_p = False
             self._saludo_hecho = False
             self.calib = False
+            self.fin_banda = None
             self.banda_disponible = False
             self.banda_pct = 0
             self._parar_banda()
 
         # Saludo: pedir configuración y posición
-        disp.write(b"B 0\nC\n?\nB?\n")
+        disp.write(b"B 0\nC\n?\nB?\n" + (b"F?\n" if modo == "esp32" else b""))
         limite = time.monotonic() + 1.5
         while time.monotonic() < limite and not (self._vio_c and self._vio_p):
             if disp.in_waiting:
@@ -382,6 +400,7 @@ class Enlace:
             pass
         with self.lock:
             self.disp, self.puerto, self.modo = None, None, "buscando"
+            self.fin_banda = None
             self.banda_disponible = False
             self.banda_pct = 0
             self._parar_banda()
@@ -428,10 +447,20 @@ class Enlace:
                 self._procesar_linea(linea.strip())
 
     def _procesar_linea(self, linea):
+        if self.now and self.now.consume(linea):
+            return
         partes = linea.split()
         tipo = partes[0]
         try:
-            if tipo == "B" and len(partes) == 2:
+            if tipo == "F" and len(partes) == 2:
+                with self.lock:
+                    if partes[1] == "FIN":
+                        self.fin_banda_seq += 1
+                        self._parar_banda()
+                    elif partes[1] in ("0", "1"):
+                        self.fin_banda = partes[1] == "1"
+                    self._cambio()
+            elif tipo == "B" and len(partes) == 2:
                 with self.lock:
                     if partes[1] == "NA":
                         self.banda_disponible = False
@@ -461,6 +490,7 @@ class Enlace:
                 valores = [float(x) for x in partes[1:N + 1]]
                 with self.lock:
                     self.act = valores
+                    self.last_feedback = time.monotonic()
                     self.mov = partes[-1] == "1"
             elif tipo == "C" and len(partes) == 3 * N + 1:
                 v = [float(x) for x in partes[1:]]
@@ -480,13 +510,15 @@ class Enlace:
             elif tipo == "E":
                 self.avisar("ESP32: " + linea[2:], "error")
             elif tipo == "LISTO":
+                self.boot_serial += 1
                 print(f"[ESP32] {linea}")
                 if self._saludo_hecho:           # se reinició solo
                     with self.lock:
                         self.calib = False
                         self.banda_pct = 0
                         self._parar_banda()
-                        self.cola += ["B 0", "B?", "C", "?", f"V {self.vel_pct}"]
+                        self.fin_banda = None
+                        self.cola += ["B 0", "B?", "C", "?", "F?", f"V {self.vel_pct}"]
                     self.avisar("El ESP32 se reinició solo. Casi siempre es una caída de "
                                 "voltaje: revisa la fuente y que la tierra esté unida.", "error")
             else:
@@ -709,6 +741,36 @@ enlace = Enlace()
 almacen = Almacen(ARCHIVO_POSES)
 reproductor = Reproductor(enlace, almacen)
 vision = Vision(ARCHIVO_VISION)
+enlace.now = StationFlags(os.path.join(CARPETA, "esp_now.json"),
+    lambda: (enlace.disp, enlace.boot_serial) if enlace.modo == "esp32" and enlace._saludo_hecho else None,
+    enlace.now_write)
+celda = Cell(app, enlace, reproductor, vision, os.path.join(CARPETA, "celda.json"), leer_json, escribir_json)
+celda.now = enlace.now
+
+
+@app.route("/api/esp-now", methods=["GET", "POST"])
+def esp_now():
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify(error="Configura ESP-NOW desde la laptop de la estación."), 403
+    if request.method == "GET":
+        return jsonify(enlace.now.state())
+    d = request.get_json(silent=True)
+    try:
+        with celda.lock:
+            if d["action"] == "save":
+                if celda.active:
+                    raise ValueError("Detén el ciclo para cambiar la tabla ESP-NOW.")
+                enlace.now.configure(d)
+            elif d["action"] == "send":
+                enlace.now.enqueue(d["mac"].replace(":", "").replace("-", "").upper(), d["flag"])
+            else:
+                raise ValueError("Acción desconocida.")
+        return jsonify(enlace.now.state())
+    except (ValueError, TypeError, KeyError, AttributeError, OSError) as e:
+        return jsonify(error=str(e)), 400
+
+
+
 logging.getLogger("werkzeug").setLevel(logging.ERROR)   # no llenar la consola
 
 
@@ -716,6 +778,7 @@ def estado_completo():
     est = enlace.estado()
     est["rep"] = reproductor.estado()
     est["vision"] = vision.estado()
+    est["celda_vivo"] = celda.live()        # gemelo 3D: cubo de la cámara, fase del ciclo y banda real
     return est
 
 
@@ -951,7 +1014,7 @@ def api_gemelo_guardar():
 def video():
     if not vision.corriendo():
         return Response("Cámara apagada", status=503, mimetype="text/plain")
-    return Response(vision.flujo_mjpeg(), mimetype="multipart/x-mixed-replace; boundary=frame",
+    return Response(vision.flujo_mjpeg(crop=request.args.get("vista")=="recorte"), mimetype="multipart/x-mixed-replace; boundary=frame",
                     headers={"Cache-Control": "no-cache"})
 
 

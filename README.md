@@ -13,6 +13,24 @@ visión artificial por color y banda transportadora. ESP32 + PCA9685 + Flask + O
 | `docs/` | Sitio de documentación (GitHub Pages) |
 | `readme.txt`, `requerimientos.txt` | Documentación completa y requisitos |
 
+## Interfaz y celda con cámara
+El panel incluye una celda automática: la cámara reconoce un cubo de color (rojo, verde, azul o amarillo,
+en 5 y 7 cm), la banda lo lleva al punto de toma y el brazo ejecuta las posturas que tú le enseñas. El gemelo
+digital sigue el ciclo en vivo y también sirve para probarlo sin brazo ni cámara. Hay estaciones ESP-NOW
+opcionales y un selector de puerto COM en la barra superior.
+
+![Panel completo](docs/assets/img/interfaz/panel_inicio.png)
+
+![Ciclo simulado en el gemelo digital](docs/assets/img/interfaz/ciclo_simulado.jpg)
+
+| | |
+|---|---|
+| ![Ciclo banda primero](docs/assets/img/interfaz/flujo_banda_primero.png) | ![Pasos de preparación](docs/assets/img/interfaz/panel_pasos_celda.png) |
+
+Las capturas son del panel en modo simulación con una escena de cámara simulada: sirven de referencia visual,
+no son del brazo físico. Guía completa en la [documentación](https://urums-20.github.io/brazo-robotico-con-banda-transportadora/interfaz.html)
+y notas del equipo en [`servidor_web/LEEME_GEMELO_VIVO.txt`](servidor_web/LEEME_GEMELO_VIVO.txt).
+
 ## Arranque rápido
 ```bash
 cd servidor_web

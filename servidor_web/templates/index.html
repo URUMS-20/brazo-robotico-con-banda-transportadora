@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0e1116">
+<meta name="theme-color" content="#09090a">
 <title>Brazo Robótico (The Genesis)</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
 </head>
@@ -26,9 +26,15 @@
   <div id="bandaCalib" class="banda" hidden>MODO CALIBRACIÓN · barras abiertas de 0° a 180° · velocidad máxima 25 %</div>
 </header>
 
+<nav class="brazo-nav" aria-label="Accesos del Brazo 1">
+  <a href="#celda">Recibir móvil</a><a href="#camara">Cámara</a><a href="#manual">Controles manuales</a>
+  <a href="#esp-now">ESP-NOW</a>
+</nav>
 <main>
+  {% include "celda.html" %}
   <!-- =============== Control de articulaciones (compacto) =============== -->
-  <section class="zona-control" aria-label="Control de articulaciones">
+  <section id="manual" class="zona-control" aria-label="Control de articulaciones">
+    <p class="nota">Mueve una articulación a la vez para enseñar posiciones. HOME lleva el brazo a su postura inicial guardada.</p>
     <div id="tablero" class="tablero"></div>
     <div class="barra-acciones">
       <button id="btnHome" class="primario">HOME · posición inicial</button>
@@ -61,13 +67,16 @@
   <section class="panel gemelo" aria-label="Gemelo digital">
     <div class="panel-top">
       <div>
-        <h2>Gemelo digital</h2>
-        <span class="sub">Posición solicitada al ESP32 (sin sensores de posición)</span>
+        <h2>Gemelo digital · brazo y conveyor</h2>
+        <span id="gemeloModo" class="sub">Posición reportada por el ESP32</span>
       </div>
       <div class="acciones">
+        <button id="btnVistaCelda" class="sec chico">Ver celda</button>
         <button id="btnVistaBrazo" class="sec chico">Ver brazo</button>
         <button id="btnVistaPinza" class="sec chico">Ver pinza</button>
         <button id="btnCalibrarGemelo" class="sec chico">⚙ Calibrar</button>
+        <button id="btnMiniGemelo" class="sec chico" title="Ver la simulación en una mini pantalla flotante mientras usas el resto de la página">⧉ Mini pantalla</button>
+        <button id="btnGrandeGemelo" class="sec chico solo-flotante" title="Cambiar tamaño">⤢</button>
       </div>
     </div>
     <div id="lienzoGemelo" class="lienzo">
@@ -77,6 +86,12 @@
       <div class="ayuda3d">Arrastra para girar · rueda o pellizco: zoom · clic derecho: mover</div>
     </div>
 
+    <div id="simConveyor" class="sim-conveyor" hidden>
+      <output id="simPathNote" aria-live="polite"></output>
+      <div id="simTrack" class="sim-track"><span id="simCube"></span><i></i></div>
+      <div class="sim-labels"><span>Entrada del conveyor</span><span>Zona final</span></div>
+      <button type="button" id="celCerrarDemo" class="sec chico">Volver a la vista del brazo</button>
+    </div>
     <form id="formGemelo" class="form-gemelo" hidden>
       <h3>Calibración del gemelo</h3>
       <ol class="instrucciones">
@@ -105,13 +120,14 @@
   </section>
 
   <!-- =============== Cámara y visión artificial =============== -->
-  <section class="panel camara" aria-label="Cámara y visión artificial">
+  <section id="camara" class="panel camara" aria-label="Cámara y visión artificial">
     <div class="panel-top">
       <div>
         <h2>Cámara · visión artificial</h2>
         <span id="estadoCam" class="sub"></span>
       </div>
     </div>
+    <p id="camCiclo" class="ciclo-cam" role="status" aria-live="polite"></p>
     <div class="fila-form">
       <select id="selCamara" aria-label="Cámara"></select>
       <button id="btnBuscarCam" class="sec chico">Buscar cámaras</button>
@@ -127,6 +143,8 @@
       <p class="nota">Copia aquí la dirección que muestra la app. Después podrás elegir <b>Mi teléfono (WiFi)</b> en la lista de cámaras.</p>
       <p class="nota">Con Iriun: abre su app en el teléfono y en Windows; pulsa Buscar cámaras y selecciona la cámara virtual correspondiente.</p>
     </details>
+    <label class="check"><input type="checkbox" id="vistaRecorte"> Mostrar solo la zona de trabajo</label>
+    <p id="celVideoHint" class="nota" aria-live="polite" hidden></p>
     <div class="video">
       <img id="video" alt="Video de la cámara con los cubos detectados" hidden>
       <div id="sinVideo" class="sin-video">Cámara apagada</div>
@@ -138,6 +156,22 @@
         <span>Colores que se buscan</span>
         <div id="coloresVision" class="chips-color"></div>
       </div>
+      <details class="campo-vision" id="nuevoColor">
+        <summary>Agregar un color nuevo</summary>
+        <p class="nota">Pon el cubo a la vista, pulsa <b>Tomar del video</b> y haz clic en el centro de su cara de arriba. Los valores se llenan solos; ponle nombre y pulsa Agregar. También puedes escribirlos a mano (H 0-179, S y V 0-255).</p>
+        <div class="fila-form">
+          <input id="colNombre" type="text" maxlength="20" placeholder="nombre, p. ej. morado">
+          <button id="colTomar" type="button" class="sec chico">Tomar del video</button>
+          <span id="colMuestra" class="muestra-chica" style="width:22px;height:22px;border-radius:6px;background:#555"></span>
+        </div>
+        <div class="fila-form">
+          <label class="check">H <input id="colH1" type="number" min="0" max="179" value="0"> a <input id="colH2" type="number" min="0" max="179" value="0"></label>
+          <label class="check">S mín <input id="colS" type="number" min="0" max="255" value="100"></label>
+          <label class="check">V mín <input id="colV" type="number" min="0" max="255" value="80"></label>
+        </div>
+        <div class="fila-form"><button id="colAgregar" type="button" class="sec">Agregar color</button></div>
+        <ul id="colPropios" class="lista"></ul>
+      </details>
       <div class="campo-vision">
         <span>Exposición</span>
         <div class="fila-form">
@@ -156,6 +190,26 @@
       </div>
     </details>
   </section>
+
+<details id="esp-now" class="panel">
+  <summary>Estaciones ESP-NOW</summary>
+  <p class="nota">Opcional. Deja vacías las validaciones previa y posterior para probar este brazo por separado.</p>
+  <p>Usa el mismo canal en ambas estaciones. Copia la MAC local de cada panel al otro.</p>
+  <label>Canal <input name="channel" type="number" min="1" max="13" value="6"></label>
+  <p><label>Equipos y salidas automáticas, una línea por equipo<br>
+    <textarea name="peers" rows="3" placeholder="AABBCCDDEEFF/inicio,listo,depositado,fin,error"></textarea></label></p>
+  <p><label>Validaciones previas, una MAC/bandera por línea<br>
+    <textarea name="before" rows="2" placeholder="AABBCCDDEEFF/fin"></textarea></label></p>
+  <p><label>Validaciones posteriores, una MAC/bandera por línea<br>
+    <textarea name="after" rows="2" placeholder="AABBCCDDEEFF/listo"></textarea></label></p>
+  <button type="button" data-save-now>Guardar ESP-NOW</button>
+  <p>Prueba manual</p>
+  <input name="target" placeholder="MAC destino" aria-label="MAC destino">
+  <input name="flag" placeholder="Bandera" aria-label="Bandera">
+  <button type="button" data-send-now>Enviar bandera</button>
+  <p><output aria-live="polite"></output></p>
+  <pre aria-label="Banderas recientes"></pre>
+</details>
 
   <!-- =============== Poses y secuencias =============== -->
   <div class="biblioteca">
@@ -208,5 +262,8 @@
 
 <div id="avisos" class="avisos" aria-live="polite"></div>
 <script type="module" src="{{ url_for('static', filename='app.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='celda.js') }}"></script>
+<script type="module" src="/static/esp-now.js"></script>
 </body>
 </html>
+

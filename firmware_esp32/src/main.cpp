@@ -1,3 +1,4 @@
+#include "station_now.h"
 /*
  * ==================================================================
  *  BRAZO ROBÓTICO "THE GENESIS" — Firmware ESP32 + PCA9685    (v2)
@@ -69,6 +70,17 @@ constexpr uint32_t BANDA_TIMEOUT_MS = 2000;
 int bandaPct = 0;                          // -100..100; 0 = sin potencia (rueda libre)
 uint32_t tBanda = 0;
 bool bandaLista = false;
+constexpr int PIN_FIN_BANDA = 27;          // contacto activo a GND, entrada de 3.3 V
+constexpr uint32_t FILTRO_FIN_MS = 25;
+bool vigilarFinBanda = false;
+bool finBandaEnclavado = false;
+bool finBandaCrudo = false;
+bool finBandaEstable = false;
+uint32_t tFinBanda = 0;
+
+void reportarFinBanda() {
+  Serial.println(finBandaEstable ? "F 1" : "F 0");
+}
 
 void pwmBanda(int pin, uint8_t canal, uint32_t duty) {
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
@@ -99,6 +111,22 @@ void fijarBanda(int pct) {
   bandaPct = pct;
   tBanda = millis();
   reportarBanda();
+}
+
+void comprobarFinBanda() {
+  const bool activo = digitalRead(PIN_FIN_BANDA) == LOW;
+  if (activo != finBandaCrudo) {
+    finBandaCrudo = activo;
+    tFinBanda = millis();
+  }
+  if (activo == finBandaEstable || millis() - tFinBanda < FILTRO_FIN_MS) return;
+  finBandaEstable = activo;
+  if (vigilarFinBanda && activo && bandaPct) {
+    finBandaEnclavado = true;                // ignora BT que ya venían por USB
+    Serial.println("F FIN");
+    fijarBanda(0);
+  }
+  reportarFinBanda();
 }
 
 void iniciarBanda() {
@@ -392,6 +420,7 @@ int leerNumeros(const char* p, long* entero, float* r1, float* r2) {
 }
 
 void procesarComando(const char* cmd) {
+  if (StationNow::command(cmd)) return;
   long i = 0;
   float a = 0.0f, b = 0.0f;
   switch (cmd[0]) {
@@ -399,13 +428,28 @@ void procesarComando(const char* cmd) {
       if (cmd[1] == '?' && cmd[2] == '\0') reportarBanda();
       else {
         char* fin = nullptr;
-        const long pct = strtol(cmd + 1, &fin, 10);
-        const bool leido = fin != cmd + 1;
+        const bool local = cmd[1] == 'T';
+        const char* inicio = cmd + (local ? 2 : 1);
+        const long pct = strtol(inicio, &fin, 10);
+        const bool leido = fin != inicio;
         while (*fin == ' ') ++fin;
-        if (leido && *fin == '\0' && pct >= -100 && pct <= 100)
-          fijarBanda((int)pct);
-        else Serial.println("E formato: B <-100..100> o B?");
+        if (!leido || *fin != '\0' || pct < -100 || pct > 100) {
+          Serial.println("E formato: B <-100..100>, BT <1..100> o B?");
+        } else if (!pct && !local) {
+          vigilarFinBanda = finBandaEnclavado = false;
+          fijarBanda(0);
+        } else if (!finBandaEnclavado) {
+          if (local && (pct <= 0 || finBandaEstable || digitalRead(PIN_FIN_BANDA) == LOW)) {
+            if (!bandaPct) Serial.println("E sensor final ocupado antes de arrancar");
+          } else {
+            if (local) vigilarFinBanda = true;
+            fijarBanda((int)pct);
+          }
+        }
       }
+      break;
+    case 'F':
+      if (cmd[1] == '?' && cmd[2] == '\0') reportarFinBanda();
       break;
     case 'J':                                     // J<i> <grados>
       if (leerNumeros(cmd + 1, &i, &a, nullptr) == 2 && i >= 0 && i < N_ARTS)
@@ -517,6 +561,8 @@ bool actualizarRampas(float dt) {
 // ==================================================================
 void setup() {
   iniciarBanda();                           // motor apagado desde el inicio
+  pinMode(PIN_FIN_BANDA, INPUT_PULLUP);
+  finBandaCrudo = finBandaEstable = digitalRead(PIN_FIN_BANDA) == LOW;
   Serial.begin(BAUDIOS);
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(400000);                         // I2C rápido: 7 servos en < 2 ms
@@ -547,6 +593,8 @@ void setup() {
 }
 
 void loop() {
+  StationNow::tick();
+  comprobarFinBanda();
   if (bandaPct && millis() - tBanda >= BANDA_TIMEOUT_MS) {
     fijarBanda(0);                            // sin latidos USB, no seguir moviendo la banda
     Serial.println("E banda detenida por perdida de comunicacion");
@@ -563,7 +611,7 @@ void loop() {
     if (moviendo && ahora - tTelemetria >= TELEMETRIA_MS) {
       reportarTelemetria(true);
       tTelemetria = ahora;
-    } else if (!moviendo && moviendoAntes) {
+    } else if (!moviendo && (moviendoAntes || ahora - tTelemetria >= 250)) {
       reportarTelemetria(false);                  // aviso de "ya llegó"
       tTelemetria = ahora;
     }

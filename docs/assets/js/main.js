@@ -14,6 +14,7 @@
     { href: 'ensamblaje.html',      texto: 'Ensamblaje',            icono: 'bi-wrench-adjustable' },
     { href: 'banda.html',           texto: 'Banda',                 icono: 'bi-arrow-left-right' },
     { href: 'control.html',         texto: 'Control',               icono: 'bi-sliders' },
+    { href: 'interfaz.html',        texto: 'Interfaz',              icono: 'bi-window-desktop' },
     { href: 'conexiones.html',      texto: 'Conexiones',            icono: 'bi-diagram-3' },
     { href: 'codigo.html',          texto: 'Códigos',               icono: 'bi-code-slash' },
     { href: 'cad.html',             texto: 'Diseño CAD',            icono: 'bi-box' },

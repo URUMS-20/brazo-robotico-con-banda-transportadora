@@ -21,6 +21,9 @@
 <tr><td><a data-repo="servidor_web/"><code>servidor_web/</code></a></td><td>Servidor Flask y página web.</td></tr>
 <tr><td><code>servidor_web/app.py</code></td><td>Enlace USB con el ESP32, API, poses, secuencias y banda.</td></tr>
 <tr><td><code>servidor_web/vision.py</code></td><td>Cámara, detección por color, medida en cm y video MJPEG.</td></tr>
+<tr><td><code>servidor_web/cell.py</code></td><td>Celda automática: ciclo con cámara y cubos, zonas, posturas, banda y gemelo vivo.</td></tr>
+<tr><td><code>servidor_web/banderas_now.py</code></td><td>Puente serie para banderas entre estaciones por ESP-NOW.</td></tr>
+<tr><td><code>firmware_esp32/src/station_now.h</code></td><td>Protocolo ESP-NOW compartido por las dos estaciones (sin red IP).</td></tr>
 <tr><td><code>servidor_web/simulador.py</code></td><td>ESP32 simulado para probar sin el brazo.</td></tr>
 <tr><td><code>servidor_web/static/</code></td><td>Interfaz: <code>app.js</code>, <code>banda.js</code>, <code>gemelo.js</code>, estilos y el modelo 3D.</td></tr>
 <tr><td><code>servidor_web/poses.json</code></td><td>Poses y secuencias guardadas.</td></tr>

@@ -13,6 +13,7 @@
    - Solo dibuja: nunca manda órdenes al robot.
    ===================================================================== */
 import * as THREE from './vendor/three/three-urumagod.module.js';
+import { crearBandaEscena } from './banda-gemelo.js';
 import { createArmController, REST_POSE } from './modelo/arm-controller.js';
 
 const URL_MODELO = '/static/modelo/brazo_articulado.glb';
@@ -61,6 +62,7 @@ export async function crearGemelo(contenedor, calibracion, opciones = {}) {
   contenedor.prepend(renderer.domElement);
 
   const escena = new THREE.Scene();
+  const conveyor=crearBandaEscena(escena);
   const camara = new THREE.PerspectiveCamera(36, 1, 0.001, 20);
   const controles = new THREE.OrbitControls(camara, renderer.domElement);
   controles.minDistance = 0.03;
@@ -73,7 +75,7 @@ export async function crearGemelo(contenedor, calibracion, opciones = {}) {
   const luz2 = new THREE.DirectionalLight(0xc0d8ff, 1);
   luz2.position.set(-0.5, 0.3, -0.5);
   escena.add(luz2);
-  const rejilla = new THREE.GridHelper(0.9, 18, 0x46627d, 0x263a51);   // cuadros de 5 cm
+  const rejilla = new THREE.GridHelper(0.9, 18, 0x5a2328, 0x2a2a2e);   // cuadros de 5 cm
   rejilla.position.y = -0.0005;
   escena.add(rejilla);
 
@@ -85,10 +87,56 @@ export async function crearGemelo(contenedor, calibracion, opciones = {}) {
   let soloReposo = false;                       // mostrar la postura del modelo (para calibrar)
   let ultimaPunta = '';
 
+  let sim=null, avance=0;
+  let vivo=null, claveLayout='', desplazamiento=0, tPrev=0, vistaInicial=false, cicloVisto=''; let vivoT = 0;
+  const tip=new THREE.Vector3();
+  const simZeros={base:90,hombro:90,codo:90,muneca:90,giro:90};
+  function poseSim(angles) {
+    const result=poseDesdeServos(angles,cal).pose;
+    for(const a of ARTICULACIONES_MODELO) {
+      const joint=cal[a.clave];
+      if(!joint || !numero(joint.cero) || !sentidoValido(joint.sentido))
+        result[a.pose]=angles[a.j]-simZeros[a.clave];
+    }
+    result.gripper_opening_mm=sim?.sim_piece==="pinza"?47:78;
+    return result;
+  }
+  function puntaModelo(out) {
+    modelo.getObjectByName('part_g12').getWorldPosition(va);
+    modelo.getObjectByName('part_g14').getWorldPosition(vb);
+    return out.copy(va).add(vb).multiplyScalar(.5);
+  }
+
+  /** Coloca banda y plataforma según las posturas de agarre y depósito (guardadas o de ejemplo). */
+  function aplicarLayout(layout) {
+    const clave=JSON.stringify([layout.pick,layout.drop,!!layout.feed_first]);
+    if(clave===claveLayout||!modelo)return false;
+    claveLayout=clave;
+    const p=new THREE.Vector3(),d=new THREE.Vector3();
+    brazo.setPose(poseSim(layout.pick)); puntaModelo(p);
+    brazo.setPose(poseSim(layout.drop)); puntaModelo(d);
+    modelo.getObjectByName('joint_base').getWorldPosition(vBase);
+    conveyor.layout(p,d,vBase,layout.feed_first);
+    return true;
+  }
+  const VEL_VISUAL=.14;     // m/s a 100 % (solo para animar los eslabones; la cámara manda la posición del cubo)
+
   function dibujar() {
     pedido = false;
     let falta = false;
-    if (brazo && soloReposo) {
+    if (brazo && sim && !soloReposo) {
+      const target=sim.sim_angles;
+      if(!angVista)angVista=target.slice();
+      for(let k=0;k<6;k++){
+        const d=target[k]-angVista[k];
+        if(Math.abs(d)>.05){angVista[k]+=d*.24;falta=true;}
+        else angVista[k]=target[k];
+      }
+      brazo.setPose(poseSim(angVista));
+      const d=(sim.sim_progress||0)-avance;
+      if(Math.abs(d)>.002){avance+=d*.20;falta=true;} else avance=sim.sim_progress||0;
+      conveyor.set({show:true,piece:sim.sim_piece,tip:puntaModelo(tip),shift:avance*(conveyor.END-conveyor.START),progress:avance,cube0:sim.sim_cube});
+    } else if (brazo && soloReposo) {
       brazo.reset();
       informarPunta();
     } else if (brazo && angDestino) {
@@ -101,6 +149,20 @@ export async function crearGemelo(contenedor, calibracion, opciones = {}) {
       brazo.setPose(pose);
       if (opciones.onPendientes) opciones.onPendientes(pendientes);
       informarPunta();
+      if (vivo && vivo.layout) {                  // banda + cubo enlazados con la cámara y el ESP32 reales
+        const ahora = performance.now(), dt = tPrev ? Math.min(.1, (ahora - tPrev) / 1000) : 0;
+        tPrev = ahora;
+        const pct = vivo.belt?.pct || 0;
+        let cubo = vivo.cube;
+        // Entre lecturas (20 Hz) el cubo y los eslabones siguen avanzando a la velocidad real de la banda.
+        const vel = cubo && cubo.vx != null && !cubo.virtual ? cubo.vx : pct / 100 * VEL_VISUAL;
+        if (pct > 0) { desplazamiento += vel * dt; falta = true; }
+        if (cubo && cubo.vx) {
+          const extra = cubo.vx * Math.min(.25, (ahora - vivoT) / 1000);
+          cubo = { ...cubo, x: Math.min(0, cubo.x + extra) };
+        }
+        conveyor.set({ show: true, piece: vivo.piece, tip: puntaModelo(tip), shift: desplazamiento, cube: cubo });
+      } else conveyor.set({ show: false });
     }
     renderer.render(escena, camara);
     if (falta) solicitar();
@@ -146,6 +208,7 @@ export async function crearGemelo(contenedor, calibracion, opciones = {}) {
       for (const id of PIEZAS_PINZA) caja.expandByObject(modelo.getObjectByName('part_' + id));
     } else {
       caja.setFromObject(modelo);
+      if(cual==='celda') conveyor.bounds(caja);
     }
     encuadrar(caja);
   }
@@ -175,6 +238,31 @@ export async function crearGemelo(contenedor, calibracion, opciones = {}) {
     ponerAngulos(ang) {
       if (!ang || ang.length < 6) return;
       angDestino = ang.slice(0, 6).map(Number);
+      solicitar();
+    },
+    ponerSimulacion(state) {
+      const next=state?.simulation && state.sim_angles && state.sim_layout ? state : null;
+      const fresh=next && sim?.cycle!==next.cycle;
+      const termino=!next && sim;
+      sim=next;
+      if(fresh){
+        angVista=null;avance=0;claveLayout='';
+        aplicarLayout(sim.sim_layout);
+        conveyor.set({show:true,piece:sim.sim_piece,tip,progress:0});
+        vista('celda');
+      }
+      if(termino){ claveLayout=''; angVista=null; if(vivo?.layout) aplicarLayout(vivo.layout); }
+      solicitar();
+    },
+    /** Estado en vivo (cámara + ciclo + banda real) que manda el servidor */
+    ponerVivo(v) {
+      vivoT = performance.now();
+      vivo=v&&v.layout?v:null;
+      if(vivo&&!sim&&modelo){
+        const nuevo=aplicarLayout(vivo.layout);
+        if(nuevo&&!vistaInicial){ conveyor.set({show:true,piece:null}); vista('celda'); vistaInicial=true; }
+        if(vivo.active&&!vivo.simulation&&vivo.cycle!==cicloVisto){ cicloVisto=vivo.cycle; vista('celda'); }
+      }
       solicitar();
     },
     ponerCalibracion(nueva) {

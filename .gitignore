@@ -12,3 +12,6 @@ preparar_mudanza.log
 # servidor_web/vision.json
 .DS_Store
 Thumbs.db
+# Calibracion local de la celda (camara, zonas, cubos ensenados) y tabla ESP-NOW de cada estacion
+servidor_web/celda.json
+servidor_web/esp_now.json

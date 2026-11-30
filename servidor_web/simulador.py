@@ -228,7 +228,7 @@ class ESP32Simulado:
                 if moviendo and ahora - self._t_telem >= TELEMETRIA_S:
                     self._reportar_telemetria(True)
                     self._t_telem = ahora
-                elif not moviendo and self.moviendo_antes:
+                elif not moviendo and (self.moviendo_antes or ahora - self._t_telem >= .25):
                     self._reportar_telemetria(False)
                     self._t_telem = ahora
                 self.moviendo_antes = moviendo

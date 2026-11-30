@@ -1,0 +1,67 @@
+<section class="panel" id="celda">
+  <h2>Transferir cubo con cámara</h2>
+  <p class="cel-intro">Coloca el cubo en la entrada del conveyor. La banda avanza primero. Cuando la cámara ve el cubo en el punto enseñado al final, detiene la banda, verifica que el cubo esté quieto y habilita el brazo.</p>
+  <p id="celEstado" role="status">Conectando…</p>
+  <div class="fila-form">
+    <button id="celRun" class="primario" type="button" title="Pasa un solo cubo y se detiene">Un cubo · arrancar y tomar al final</button>
+    <button id="celLoop" class="primario" type="button" title="Repite con cada cubo que pongas en la entrada hasta pulsar Detener">Ciclo continuo · varios cubos</button>
+    <label class="check" title="0 = hasta pulsar Detener o hasta que no lleguen más cubos">Máx. cubos <input id="celMaxCubos" type="number" min="0" max="500" value="0"></label>
+    <button id="celDemo" class="sec" type="button">Ver demo 3D</button>
+    <label class="check" for="celCuboTipo" title="Solo para probar en el gemelo. No afecta el ciclo físico: ahí la cámara reconoce el cubo que pongas.">Cubo virtual (solo simulación)</label>
+    <select id="celCuboTipo"></select>
+    <button id="celCubo" class="sec" type="button">Colocar cubo virtual</button>
+    <button id="celSim" class="sec" type="button">Simular un cubo</button>
+    <button id="celSimLoop" class="sec" type="button">Simular ciclo continuo</button>
+    <button id="celStop" class="sec peligro" type="button">Detener</button>
+  </div>
+  <p id="celContador" class="nota" role="status"></p>
+  <p id="celObs" class="nota"></p>
+  <div class="fila-form">
+    <button id="celBeltTest" type="button" class="sec chico">Comprobar sentido · 2 s</button>
+    <output id="celBeltDiag" class="nota" aria-live="polite"></output>
+  </div>
+  <details class="cel-setup" open>
+    <summary>1. Marca dos zonas en la cámara</summary>
+    <div class="cel-grid cel-help">
+      <div><p><b>Entrada opcional.</b> Marca esta zona solo si quieres verla y reconocer cubos al inicio. La toma se calibra al final de la banda.</p>
+      <button id="celRoi" class="sec" type="button">Modificar entrada</button></div>
+      <div><p><b>Final de banda.</b> Marca un rectángulo alrededor del punto donde el brazo agarrará el cubo, con margen para que la cámara lo vea acercarse.</p>
+      <button id="celEndZone" class="sec" type="button">Modificar final de banda</button></div>
+    </div>
+    <p id="celZones" class="nota"></p>
+    <p class="nota">Puedes modificar la entrada o el final cuando quieras: tus cubos enseñados se conservan.</p>
+  </details>
+  <details class="cel-setup" open>
+    <summary>2. Tus cubos: enseña o reconfigura</summary>
+    <p>Elige el cubo de la lista (no importan mayúsculas ni guiones), ponlo en la zona, pulsa <b>Enseñar en entrada</b> o <b>Enseñar en final</b> y haz clic en el centro de su cara de arriba. Si cambias de laptop, de cámara o de zona, tus cubos se conservan: solo reconfigura los que digan <b>pendiente</b>.</p>
+    <div class="fila-form">
+      <label for="cubeSelect">Cubo</label>
+      <select id="cubeSelect"></select>
+      <input id="cubeName" type="text" maxlength="40" placeholder="Nombre nuevo, p. ej. morado-5cm" hidden>
+      <button id="teachTake" class="sec" type="button">Enseñar en entrada</button>
+      <button id="teachEnd" class="sec" type="button">Enseñar en final</button>
+    </div>
+    <ul id="cubeProfiles"></ul>
+  </details>
+  <details class="cel-setup" open>
+    <summary>3. Elige tus posiciones guardadas</summary>
+    <p class="nota">Guarda las posiciones del recorrido: sobre el cubo, agarre, sobre el destino y soltar. Las dos marcadas «opcional» agregan una subida con el cubo y una salida. Cada botón <b>Ver movimiento</b> reproduce en el gemelo lo que hace el brazo en ese paso (incluida la pinza), que no es lo mismo que la pose guardada. Después pulsa Guardar preparación.</p>
+    <div class="cel-grid cel-help" id="celPoseSlots"></div>
+  </details>
+  <details class="cel-setup">
+    <summary>4. Ajusta velocidades y tiempos</summary>
+    <div class="cel-grid">
+      <label>Brazo (%) <input id="celArm" type="number" min="10" max="100" value="25"></label>
+      <label>Sentido hacia el final <select id="celDirection"><option value="-1">Invertido (avance en tu montaje)</option><option value="1">Normal</option></select></label>
+      <label>Conveyor (%) <input id="celBelt" type="number" min="1" max="100" value="50"></label>
+      <label>Impulso de arranque (%) <input id="celBeltStart" type="number" min="20" max="100" value="90"></label>
+      <label>Espera del cubo (s) <input id="celWait" type="number" min="2" max="120" value="20"></label>
+      <label>Marcha máxima (s) <input id="celBeltWait" type="number" min="1" max="60" value="15"></label>
+    </div>
+    <p class="nota">El impulso se aplica durante 0.65 s y luego baja a la velocidad del conveyor. La marcha máxima apaga el motor si no se confirma la llegada.</p>
+  </details>
+  <div class="fila-form cel-save">
+    <button id="celSave" type="button" class="primario">Guardar preparación</button>
+    <button id="celTestEnd" type="button" class="sec" hidden>Simular llegada al final</button>
+  </div>
+</section>

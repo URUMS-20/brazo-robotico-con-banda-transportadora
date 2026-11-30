@@ -13,6 +13,15 @@ import { crearControlBanda } from './banda.js';
 let controlBanda = null;
 
 let ARTS = [];                    // nombres que manda app.py
+let gemeloCiclo=null;
+window.addEventListener("gemelo-ciclo", e=>{
+  gemeloCiclo=e.detail;
+  if(gemelo)gemelo.ponerSimulacion(gemeloCiclo);
+});
+const urlVideo=()=>"/video?vista="+($("#vistaRecorte").checked?"recorte":"completa")+"&t="+Date.now();
+window.addEventListener("cambiar-vista-camara",()=>{
+  if(videoActivo)$("#video").src=urlVideo();
+});
 let est = null;                   // último estado recibido
 const ui = [];                    // elementos de cada tarjeta
 const pendientes = new Map();     // id -> último ángulo sin enviar
@@ -257,7 +266,7 @@ function aplicarEstado(e) {
     b.classList.toggle('activo', Number(b.dataset.vel) === e.vel));
 
   // Gemelo 3D: posición solicitada que reporta el ESP32 (no la barra)
-  if (gemelo) gemelo.ponerAngulos(e.act);
+  if (gemelo) { gemelo.ponerVivo(e.celda_vivo); gemelo.ponerAngulos(e.act); }
 
   // Cámara y visión artificial
   if (e.vision) aplicarVision(e.vision);
@@ -541,7 +550,8 @@ async function iniciarGemelo() {
     });
     carga.hidden = true;
     window.gemeloGenesis = gemelo;                         // para revisar desde la consola (F12)
-    if (est) gemelo.ponerAngulos(est.act);
+    if (est) { gemelo.ponerVivo(est.celda_vivo); gemelo.ponerAngulos(est.act); }
+    if (gemeloCiclo) gemelo.ponerSimulacion(gemeloCiclo);
   } catch (err) {
     console.error(err);
     carga.textContent = 'No se pudo mostrar el gemelo 3D: ' + err.message +
@@ -607,7 +617,7 @@ function aplicarVision(v) {
   const img = $('#video');
   if (v.activa && !videoActivo) {
     videoActivo = true;
-    img.src = '/video?t=' + Date.now();
+    img.src = urlVideo();
     img.hidden = false;
   } else if (!v.activa && videoActivo) {
     videoActivo = false;
@@ -640,7 +650,11 @@ function aplicarVision(v) {
   // Ajustes
   $('#valPxCm').textContent = v.px_por_cm ? `${v.px_por_cm} px/cm` : 'sin calibrar';
   const cont = $('#coloresVision');
-  if (!cont.children.length) {
+  Object.entries(v.colores_bgr || {}).forEach(([n, bgr]) => { if (bgr && !COLOR_CSS[n]) COLOR_CSS[n] = `rgb(${bgr[2]},${bgr[1]},${bgr[0]})`; });
+  const firmaColores = Object.keys(v.colores).join('|');
+  if (cont.dataset.firma !== firmaColores) {
+    cont.dataset.firma = firmaColores;
+    cont.replaceChildren();
     Object.keys(v.colores).forEach((nombre) => {
       const lab = document.createElement('label');
       lab.innerHTML = `<input type="checkbox" data-color="${nombre}"><span class="muestra-chica" style="background:${COLOR_CSS[nombre] || '#888'}"></span>${nombre}`;
@@ -648,6 +662,14 @@ function aplicarVision(v) {
         accion('/api/vision', { colores: { [nombre]: ev.target.checked } }));
       cont.appendChild(lab);
     });
+    const lista = $('#colPropios');
+    lista.replaceChildren(...(v.colores_propios || []).map((nombre) => {
+      const li = document.createElement('li');
+      const t = document.createElement('span'); t.className = 'info'; t.textContent = nombre;
+      const q = document.createElement('button'); q.className = 'sec'; q.textContent = 'Quitar';
+      q.onclick = () => accion('/api/vision', { quitar_color: nombre }, 'Color quitado.');
+      li.append(t, q); return li;
+    }));
   }
   cont.querySelectorAll('input[data-color]').forEach((ch) => { ch.checked = !!v.colores[ch.dataset.color]; });
   $('#chkExpAuto').checked = v.exposicion_auto;
@@ -729,6 +751,7 @@ function conectarBotones() {
   $('#btnReproducir').addEventListener('click', reproducirODetener);
 
   // Gemelo 3D: vistas y calibración (ceros y sentidos)
+  $('#btnVistaCelda').addEventListener('click', () => gemelo && gemelo.vista('celda'));
   $('#btnVistaBrazo').addEventListener('click', () => gemelo && gemelo.vista('brazo'));
   $('#btnVistaPinza').addEventListener('click', () => gemelo && gemelo.vista('pinza'));
   const form = $('#formGemelo');
@@ -794,7 +817,7 @@ function conectarBotones() {
       ...(cam === 'telefono' ? { url_telefono: $('#urlTelefono').value.trim() } : {}) } : { activa: false });
   });
   $('#video').addEventListener('error', () => {           // si se cortó el video, reintentar
-    if (videoActivo) setTimeout(() => { if (videoActivo) $('#video').src = '/video?t=' + Date.now(); }, 1000);
+    if (videoActivo) setTimeout(() => { if (videoActivo) $('#video').src = urlVideo(); }, 1000);
   });
   $('#chkExpAuto').addEventListener('change', (e) => accion('/api/vision', { exposicion_auto: e.target.checked }));
   $('#rngExposicion').addEventListener('input', () => pintarExposicion(false));
@@ -828,6 +851,62 @@ async function iniciar() {
 }
 
 iniciar();
+
+
+/* ---------- Agregar un color nuevo ---------- */
+(() => {
+  const img = document.getElementById('video');
+  let tomando = false, muestra = null;
+  const rgb2hsv = (r, g, b) => {          // escala de OpenCV: H 0-179, S y V 0-255
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    return [Math.round(h / 2) % 180, Math.round(mx ? d / mx * 255 : 0), Math.round(mx * 255)];
+  };
+  document.getElementById('colTomar').addEventListener('click', () => {
+    if (img.hidden || !img.naturalWidth) { avisar('Enciende la cámara primero.', 'error'); return; }
+    tomando = true;
+    avisar('Haz clic en el centro de la cara de arriba del cubo.', 'ok');
+    img.style.cursor = 'crosshair';
+  });
+  img.addEventListener('click', (e) => {
+    if (!tomando) return;
+    tomando = false; img.style.cursor = '';
+    e.stopImmediatePropagation();
+    const r = img.getBoundingClientRect(), esc = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+    const w = img.naturalWidth * esc, h = img.naturalHeight * esc;
+    const x = Math.round((e.clientX - r.left - (r.width - w) / 2) / esc), y = Math.round((e.clientY - r.top - (r.height - h) / 2) / esc);
+    if (x < 0 || y < 0 || x >= img.naturalWidth || y >= img.naturalHeight) return;
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    let px;
+    try { px = g.getImageData(Math.max(0, x - 4), Math.max(0, y - 4), 9, 9).data; }
+    catch { avisar('El navegador no deja leer la imagen. Escribe los valores a mano.', 'error'); return; }
+    const hsv = []; let R = 0, G = 0, B = 0;
+    for (let i = 0; i < px.length; i += 4) { hsv.push(rgb2hsv(px[i], px[i + 1], px[i + 2])); R += px[i]; G += px[i + 1]; B += px[i + 2]; }
+    const med = (k) => hsv.map((q) => q[k]).sort((a, b) => a - b)[hsv.length >> 1];
+    const n = px.length / 4, h0 = med(0), s0 = med(1), v0 = med(2);
+    muestra = [Math.round(B / n), Math.round(G / n), Math.round(R / n)];
+    document.getElementById('colH1').value = Math.max(0, h0 - 10);
+    document.getElementById('colH2').value = Math.min(179, h0 + 10);
+    document.getElementById('colS').value = Math.max(40, s0 - 90);
+    document.getElementById('colV').value = Math.max(30, v0 - 90);
+    document.getElementById('colMuestra').style.background = `rgb(${muestra[2]},${muestra[1]},${muestra[0]})`;
+  }, true);
+  document.getElementById('colAgregar').addEventListener('click', async () => {
+    const num = (id) => parseInt(document.getElementById(id).value, 10) || 0;
+    const nombre = document.getElementById('colNombre').value.trim();
+    const h1 = num('colH1'), h2 = num('colH2'), sMin = num('colS'), vMin = num('colV');
+    if (!nombre) { avisar('Ponle un nombre al color.', 'error'); return; }
+    if (h1 > h2) { avisar('H inicial no puede ser mayor que H final.', 'error'); return; }
+    const d = await accion('/api/vision', { nuevo_color: { nombre, bgr: muestra || [128, 128, 128],
+      rangos: [[[h1, sMin, vMin], [h2, 255, 255]]] } }, 'Color agregado.');
+    if (d) document.getElementById('colNombre').value = '';
+  });
+})();
 
 
 /* ====================== Selector de puerto COM ===================== */

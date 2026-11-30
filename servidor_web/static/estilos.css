@@ -14,7 +14,7 @@ html,body{margin:0;background:var(--bg);color:var(--text);
 
 /* ---------------- Encabezado ---------------- */
 header{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;
-  justify-content:space-between;padding:10px 16px;background:rgba(14,17,22,.94);
+  justify-content:space-between;padding:10px 16px;background:rgba(8,8,9,.95);
   backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 h1{margin:0;font-size:18px;letter-spacing:.3px}
 h2{margin:0;font-size:15px;letter-spacing:.3px}
@@ -55,7 +55,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1800px;
 .tablero{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 @container (min-width:560px){ .tablero{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px}
-.card.acoplado{border-color:rgba(255,140,26,.6);background:linear-gradient(180deg,var(--accent-soft),var(--panel) 70%)}
+.card.acoplado{border-color:rgba(225,29,42,.6);background:linear-gradient(180deg,var(--accent-soft),var(--panel) 70%)}
 .card-top{display:flex;align-items:baseline;gap:8px;min-width:0}
 .tag{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--accent);white-space:nowrap}
 .nombre{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -93,26 +93,26 @@ body.calibrando .fila-calib{display:flex}
 button,select,input[type=text],input[type=number]{font:inherit;color:var(--text)}
 button{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
   min-width:44px;min-height:40px;font-weight:600;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-button:active{background:var(--accent);color:#111;border-color:var(--accent)}
+button:active{background:var(--accent);color:#fff;border-color:var(--accent)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.sec{padding:0 14px}
 button.chico{min-height:34px;font-size:13px;padding:0 10px}
 button.peligro{border-color:rgba(231,76,60,.55);color:#ffb3aa}
 button.confirmar{background:var(--bad);border-color:var(--bad);color:#fff}
-button.activo{background:var(--accent);border-color:var(--accent);color:#111}
+button.activo{background:var(--accent);border-color:var(--accent);color:#fff}
 select,input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:10px;
   min-height:40px;padding:0 10px;min-width:0}
 input[type=number]{width:100%}
 
 .barra-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:stretch}
-.primario{flex:1 1 180px;min-height:44px;font-size:15px;letter-spacing:.5px;background:var(--accent);color:#111;border-color:var(--accent)}
+.primario{flex:1 1 180px;min-height:44px;font-size:15px;letter-spacing:.5px;background:var(--accent);color:#fff;border-color:var(--accent)}
 .primario:active{filter:brightness(.9)}
 .segmentado{display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);
   border-radius:12px;padding:3px 3px 3px 10px}
 .segmentado span{font-size:11px;color:var(--muted);margin-right:2px}
 .segmentado button{min-height:36px;min-width:50px;border-color:transparent;background:transparent;font-size:13px}
-.segmentado button.activo{background:var(--accent);color:#111}
+.segmentado button.activo{background:var(--accent);color:#fff}
 
 /* ---------------- Paneles ---------------- */
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;min-width:0}
@@ -134,12 +134,12 @@ input[type=number]{width:100%}
 /* Gemelo 3D */
 .gemelo{display:flex;flex-direction:column}
 .lienzo{position:relative;flex:1;min-height:380px;border-radius:10px;overflow:hidden;
-  background:radial-gradient(ellipse at 50% 35%,#1b2a3d 0%,#101b2b 70%);border:1px solid var(--line)}
+  background:radial-gradient(ellipse at 50% 35%,#1d1416 0%,#0b0b0c 72%);border:1px solid var(--line)}
 @media (min-width:1300px){ .lienzo{min-height:470px} }
 .lienzo canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .ayuda3d{position:absolute;left:10px;bottom:8px;right:10px;font-size:11px;color:var(--muted);pointer-events:none}
 .coord{position:absolute;left:10px;top:8px;font-size:12px;color:var(--text);font-variant-numeric:tabular-nums;
-  background:rgba(14,17,22,.7);padding:4px 8px;border-radius:8px;pointer-events:none}
+  background:rgba(0,0,0,.65);padding:4px 8px;border-radius:8px;pointer-events:none}
 .coord:empty{display:none}
 .aviso-gemelo{position:absolute;right:10px;top:8px;max-width:60%;font-size:12px;color:#1a1300;background:var(--warn);
   padding:5px 9px;border-radius:8px;cursor:pointer}
@@ -160,7 +160,7 @@ input[type=number]{width:100%}
 .telefono-config{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px}
 .telefono-config summary{cursor:pointer;color:var(--accent);font-weight:600}
 .telefono-config .fila-form{margin-top:10px;margin-bottom:0}
-.video{position:relative;aspect-ratio:16/9;background:#05070a;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.video{position:relative;aspect-ratio:16/9;background:#050505;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .video img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .sin-video{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
   padding:16px;color:var(--muted);font-size:14px}
@@ -216,6 +216,87 @@ input[type=number]{width:100%}
   padding:10px 14px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 .aviso.error{border-left-color:var(--bad)}
 .aviso.ok{border-left-color:var(--ok)}
+#celda { grid-column: 1 / -1; }
+#celda details { margin: .9rem 0; }
+#celda summary { cursor: pointer; }
+.cel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: .65rem; margin: .6rem 0; }
+.cel-grid label { display: grid; gap: .3rem; }
+.cel-grid input { min-width: 0; width: 100%; }
+.cel-peer, .cel-point { border: 1px solid #6e778455; border-radius: 8px; padding: .75rem; margin: .65rem 0; }
+.cel-peer small { overflow-wrap: anywhere; }
+#video.cel-select { cursor: crosshair; outline: 2px solid #ff4d5a; }
+
+#celda [hidden] { display: none; }
+
+:root { --bg:#09090a; --panel:#141416; --panel-2:#1f1f23; --line:#2e2e34; --accent:#e11d2a; --accent-soft:rgba(225,29,42,.14); --muted:#a1a1aa; --text:#f4f4f5; }
+header h1 span { font-size:.72em;font-weight:500;color:var(--muted);margin-left:.45rem; }
+.brazo-nav { display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#0f0f11; }
+.brazo-nav a { color:#f1f1f3;text-decoration:none;border:1px solid #3a3a40;border-radius:8px;padding:7px 11px; }
+.brazo-nav a:hover { background:#3a0c11; }
+#celda { border-top:3px solid var(--accent);padding:18px; }
+#celda h2 { font-size:clamp(1.2rem,3vw,1.75rem); }
+#celda .cel-intro { max-width:75ch;color:#d4d4d8;line-height:1.45; }
+#celda .cel-setup { padding:12px;background:#111113;border:1px solid #2f2f35;border-radius:10px; }
+#celda .cel-help p { margin:.25rem 0;font-size:.86rem;line-height:1.45; }
+#celda .cel-save { margin:12px 0; }
+#celEstado { background:#140b0c;border-left:3px solid var(--accent);padding:9px 12px; }
+#celDockStatus { color:#fca5a5; }
+#celda,#camara,#manual,#esp-now { scroll-margin-top:110px; }
+:focus-visible { outline:2px solid #ff4d5a;outline-offset:3px; }
+
+#celda { grid-area:recepcion; }
+#esp-now { grid-area:radio; }
+main { grid-template-areas:"recepcion" "camara" "control" "gemelo" "biblioteca" "calib" "radio"; }
+@media(min-width:900px) {
+  main { grid-template-areas:"recepcion recepcion" "control camara" "gemelo gemelo" "biblioteca biblioteca" "calib calib" "radio radio"; }
+}
+@media(min-width:1300px) {
+  main { grid-template-areas:"recepcion recepcion recepcion" "control camara gemelo" "biblioteca biblioteca biblioteca" "calib calib calib" "radio radio radio"; }
+}
+
+.sim-conveyor { margin:.8rem 0 0;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:#120c0d; }
+.sim-conveyor output { display:block;color:#fecaca; }
+.sim-track { --avance:0%;position:relative;height:25px;margin:11px 13px 4px;background:repeating-linear-gradient(90deg,#1c1c1f 0 12px,#2c2c31 12px 14px);border:2px solid #3f3f46;border-radius:5px; }
+.sim-track i { position:absolute;right:0;top:0;width:10%;height:100%;background:#e11d2a55; }
+.sim-track span { position:absolute;z-index:1;top:3px;left:calc(var(--avance) * .95);width:17px;height:17px;background:#e11d2a;border:1px solid #ff8a92;border-radius:3px;transform:translateX(-40%);transition:left .64s linear; }
+.sim-labels { display:flex;justify-content:space-between;color:var(--muted);font-size:.75rem; }
+
+/* ---------- Gemelo siempre a la vista ---------- */
+.gemelo .ver-mini{display:inline-flex}
+@media (min-width:1200px){
+  main{grid-template-columns:minmax(0,1.25fr) minmax(380px,1fr);
+    grid-template-areas:"recepcion gemelo" "control gemelo" "camara gemelo" "biblioteca gemelo" "calib gemelo" "radio gemelo"}
+  .gemelo:not(.flotante){position:sticky;top:70px;align-self:start;max-height:calc(100vh - 84px);overflow:auto}
+  .gemelo:not(.flotante) .lienzo{min-height:min(520px,calc(100vh - 260px))}
+}
+.gemelo.flotante{position:fixed;right:16px;bottom:16px;z-index:40;width:min(440px,calc(100vw - 24px));
+  max-height:calc(100vh - 90px);overflow:auto;padding:8px 10px 10px;border:1px solid var(--accent);
+  box-shadow:0 14px 40px rgba(0,0,0,.7),0 0 0 1px rgba(225,29,42,.25)}
+.gemelo.flotante.grande{width:min(760px,calc(100vw - 24px))}
+.gemelo.flotante .panel-top{cursor:move;margin-bottom:6px}
+.gemelo.flotante .lienzo{min-height:250px;flex:none;height:min(300px,40vh)}
+.gemelo.flotante.grande .lienzo{height:min(480px,60vh)}
+.gemelo.flotante .ayuda3d,.gemelo.flotante #btnCalibrarGemelo,.gemelo.flotante .form-gemelo,
+.gemelo.flotante #btnVistaBrazo,.gemelo.flotante #btnVistaPinza,.gemelo.flotante #celCerrarDemo{display:none}
+.gemelo.flotante h2{font-size:13px}
+.gemelo .solo-flotante{display:none}
+.gemelo.flotante .solo-flotante{display:inline-flex}
+.gemelo.flotante .sim-conveyor{margin-top:6px;padding:6px 9px}
+
+body.marcando .gemelo.flotante{display:none}
+
+.ciclo-cam{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--accent);background:#140b0c;border-radius:8px;
+  font-size:13px;color:#fecaca}
+.ciclo-cam:empty{display:none}
+.ciclo-cam.error-ciclo{background:rgba(225,29,42,.22);color:#fff;font-weight:700}
+/* La cámara queda en la columna derecha: la mini pantalla se pone a la izquierda para no taparla */
+@media (min-width:900px) and (max-width:1199px){
+  .gemelo.flotante{right:auto;left:16px;width:min(400px,42vw)}
+}
+@media (max-width:899px){
+  .gemelo.flotante{width:min(300px,calc(100vw - 24px))}
+  .gemelo.flotante .lienzo{height:min(190px,28vh);min-height:150px}
+}
 
 /* Selector de puerto COM */
 .selector-com{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}

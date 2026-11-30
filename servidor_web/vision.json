@@ -1,12 +1,12 @@
 {
-  "url_telefono": "http://192.168.1.39:8080/video",
-  "camara": 2,
-  "activa": true,
+  "url_telefono": "",
+  "camara": 1,
+  "activa": false,
   "ancho": 1280,
   "alto": 720,
   "exposicion_auto": true,
   "exposicion": -6,
-  "px_por_cm": 59.19,
+  "px_por_cm": null,
   "tamanos_cm": [
     5,
     7
@@ -93,7 +93,7 @@
       ]
     },
     "amarillo": {
-      "activo": false,
+      "activo": true,
       "bgr": [
         40,
         220,

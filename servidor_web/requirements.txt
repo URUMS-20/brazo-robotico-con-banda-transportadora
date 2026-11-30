@@ -1,3 +1,6 @@
 flask>=3.0
 pyserial>=3.5
 opencv-python>=4.8
+
+# Opcional (Windows): reconoce la camara por su nombre aunque cambie de puerto USB
+# pygrabber
